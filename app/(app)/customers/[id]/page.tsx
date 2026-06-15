@@ -1,0 +1,83 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { Header } from '@/components/layout/Header'
+import { Card } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import type { Customer, Appointment } from '@/types'
+
+const supabase = createClient()
+
+export default function CustomerDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const router = useRouter()
+  const [customer, setCustomer] = useState<Customer | null>(null)
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('customers').select('*').eq('id', id).single(),
+      supabase.from('appointments').select('*').eq('customer_id', id).order('appointment_at', { ascending: false }),
+    ]).then(([{ data: c }, { data: a }]) => {
+      setCustomer(c)
+      setAppointments(a ?? [])
+    }).finally(() => setLoading(false))
+  }, [id])
+
+  async function handleDelete() {
+    if (!confirm(`${customer?.name}님을 삭제하시겠어요?`)) return
+    setDeleting(true)
+    await supabase.from('customers').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    router.push('/customers')
+  }
+
+  if (loading) return <div className="p-8 text-center text-gray-400">불러오는 중...</div>
+  if (!customer) return (
+    <div className="min-h-screen bg-gray-50">
+      <Header title="고객 카드" back />
+      <div className="p-8 text-center text-gray-400">고객을 찾을 수 없습니다</div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header title="고객 카드" back />
+      <div className="px-4 py-6 flex flex-col gap-4">
+        <Card>
+          <h2 className="text-lg font-bold text-gray-800">{customer.name}</h2>
+          <p className="text-sm text-gray-500">{customer.phone_masked || '연락처 없음'}</p>
+          <div className="flex gap-1 mt-2">
+            {customer.tags?.map(t => <Badge key={t} label={t} />)}
+          </div>
+          {customer.memo && (
+            <p className="mt-2 text-sm text-gray-600 bg-gray-50 rounded-lg p-2">{customer.memo}</p>
+          )}
+        </Card>
+
+        <div>
+          <h3 className="text-sm font-semibold text-gray-600 mb-2">방문 기록</h3>
+          {appointments.length === 0 ? (
+            <p className="text-sm text-gray-400">방문 기록이 없습니다</p>
+          ) : (
+            appointments.map(a => (
+              <Card key={a.id} className="mb-2">
+                <p className="text-sm font-medium text-gray-800">{a.service_name}</p>
+                <p className="text-xs text-gray-400">
+                  {a.appointment_at?.split('T')[0]}{a.visit_completed ? ' · 방문완료' : ''}
+                </p>
+              </Card>
+            ))
+          )}
+        </div>
+
+        <Button variant="danger" fullWidth onClick={handleDelete} disabled={deleting}>
+          {deleting ? '삭제 중...' : '고객 삭제'}
+        </Button>
+      </div>
+    </div>
+  )
+}
