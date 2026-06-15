@@ -26,15 +26,20 @@ export default function HomePage() {
   const [summary, setSummary] = useState<TodayTaskSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [noShop, setNoShop] = useState(false)
+  const [fetchError, setFetchError] = useState(false)
 
   useEffect(() => {
     fetch('/api/contact-tasks/today')
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(r.statusText)
+        return r.json()
+      })
       .then(data => {
         if (data.summary === null) setNoShop(true)
         setTasks(data.tasks ?? [])
         setSummary(data.summary)
       })
+      .catch(() => setFetchError(true))
       .finally(() => setLoading(false))
   }, [])
 
@@ -43,6 +48,16 @@ export default function HomePage() {
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
       <p className="text-gray-400 text-sm">불러오는 중...</p>
+    </div>
+  )
+
+  if (fetchError) return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="px-4 py-16 text-center">
+        <p className="text-gray-500 text-sm">데이터를 불러오는 중 오류가 발생했습니다</p>
+        <button onClick={() => window.location.reload()} className="mt-3 text-indigo-600 text-sm font-medium">다시 시도</button>
+      </div>
     </div>
   )
 

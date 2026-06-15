@@ -14,8 +14,9 @@ const SHOP_TYPES = [
   { value: 'etc', label: '기타' },
 ]
 
+const supabase = createClient()
+
 export default function SettingsPage() {
-  const supabase = createClient()
   const [shop, setShop] = useState<Partial<Shop>>({
     name: '', shop_type: 'nail', owner_name: null,
     default_tone: '친절하고 자연스럽게', default_revisit_days: 28,
@@ -24,6 +25,7 @@ export default function SettingsPage() {
   const [bannedInput, setBannedInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     async function load() {
@@ -38,24 +40,32 @@ export default function SettingsPage() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    setError('')
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
 
-    const payload = {
-      ...shop,
-      user_id: user.id,
-      banned_words: bannedInput.split(',').map(w => w.trim()).filter(Boolean),
-    }
+      const payload = {
+        ...shop,
+        user_id: user.id,
+        banned_words: bannedInput.split(',').map(w => w.trim()).filter(Boolean),
+      }
 
-    if (shop.id) {
-      await supabase.from('shops').update(payload).eq('id', shop.id)
-    } else {
-      const { data } = await supabase.from('shops').insert(payload).select().single()
-      if (data) setShop(data)
+      if (shop.id) {
+        const { error: updateError } = await supabase.from('shops').update(payload).eq('id', shop.id)
+        if (updateError) throw updateError
+      } else {
+        const { data, error: insertError } = await supabase.from('shops').insert(payload).select().single()
+        if (insertError) throw insertError
+        if (data) setShop(data)
+      }
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    } catch (err) {
+      setError('저장에 실패했습니다. 다시 시도해주세요.')
+    } finally {
+      setLoading(false)
     }
-    setSaved(true)
-    setLoading(false)
-    setTimeout(() => setSaved(false), 2000)
   }
 
   return (
@@ -104,6 +114,7 @@ export default function SettingsPage() {
 
         <Input label="피해야 할 표현 (쉼표 구분)" value={bannedInput} onChange={e => setBannedInput(e.target.value)} placeholder="최고, 완벽, 무조건, 100%" />
 
+        {error && <p className="text-sm text-red-500">{error}</p>}
         <Button type="submit" disabled={loading} fullWidth size="lg">
           {saved ? '✓ 저장되었습니다' : loading ? '저장 중...' : '저장하기'}
         </Button>

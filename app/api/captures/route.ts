@@ -24,7 +24,11 @@ export async function POST(request: NextRequest) {
   }
 
   // Supabase Storage 업로드
-  const ext = file.name.split('.').pop() || 'jpg'
+  const mimeToExt: Record<string, string> = {
+    'image/jpeg': 'jpg', 'image/png': 'png',
+    'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif',
+  }
+  const ext = mimeToExt[file.type] ?? 'jpg'
   const fileName = `${shop.id}/${Date.now()}.${ext}`
   const { data: uploaded, error: uploadError } = await supabase.storage
     .from('captures')
@@ -34,10 +38,14 @@ export async function POST(request: NextRequest) {
 
   // DB에 업로드 기록 (24시간 후 삭제 예약)
   const deleteAfter = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+  const rawSourceType = formData.get('source_type') as string
+  const validSourceTypes = ['naver', 'kakao', 'ledger', 'etc']
+  const sourceType = validSourceTypes.includes(rawSourceType) ? rawSourceType : 'etc'
+
   const { data: capture, error: captureError } = await supabase.from('capture_uploads').insert({
     shop_id: shop.id,
     image_url: uploaded.path,
-    source_type: formData.get('source_type') as string || 'etc',
+    source_type: sourceType,
     status: 'processing',
     delete_after: deleteAfter,
   }).select().single()
@@ -50,19 +58,31 @@ export async function POST(request: NextRequest) {
     const base64 = Buffer.from(arrayBuffer).toString('base64')
     const ocrResult = await extractFromImage(base64, file.type)
 
-    const firstItem = ocrResult.items[0] ?? {}
-    const { data: extraction } = await supabase.from('extraction_items').insert({
-      capture_upload_id: capture.id,
-      extracted_json: firstItem,
-      confidence_json: firstItem.confidence ?? {},
-      needs_review: firstItem.needs_review ?? true,
-    }).select().single()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const insertRows: any[] = ocrResult.items.length > 0
+      ? ocrResult.items.map(item => ({
+          capture_upload_id: capture.id,
+          extracted_json: item,
+          confidence_json: (item as Record<string, unknown>).confidence ?? {},
+          needs_review: (item as Record<string, unknown>).needs_review ?? true,
+        }))
+      : [{
+          capture_upload_id: capture.id,
+          extracted_json: {},
+          confidence_json: {},
+          needs_review: true,
+        }]
+
+    const { data: extractions } = await supabase
+      .from('extraction_items')
+      .insert(insertRows)
+      .select()
 
     await supabase.from('capture_uploads').update({ status: 'completed' }).eq('id', capture.id)
 
     return NextResponse.json({
       capture_id: capture.id,
-      extraction_id: extraction?.id,
+      extraction_id: extractions?.[0]?.id,
       items: ocrResult.items,
     })
   } catch (err) {
