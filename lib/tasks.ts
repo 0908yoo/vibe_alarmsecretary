@@ -18,12 +18,21 @@ export interface TaskToCreate {
   priority_score: number
 }
 
-function toDateOnly(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+function parseDateOnly(str: string): Date {
+  const [y, m, d] = str.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+function localToday(): Date {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
 function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0]
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
 function diffDays(a: Date, b: Date): number {
@@ -32,8 +41,8 @@ function diffDays(a: Date, b: Date): number {
 
 export function generateContactTasks(input: TaskInput): TaskToCreate[] {
   const tasks: TaskToCreate[] = []
-  const today = toDateOnly(new Date())
-  const apptDate = toDateOnly(new Date(input.appointmentDate))
+  const today = localToday()
+  const apptDate = parseDateOnly(input.appointmentDate)
   const diff = diffDays(apptDate, today)
 
   const base = {
@@ -43,10 +52,10 @@ export function generateContactTasks(input: TaskInput): TaskToCreate[] {
     status: 'pending' as const,
   }
 
-  if (diff === 1) {
+  if (diff === 1 && !input.visitCompleted) {
     tasks.push({ ...base, task_type: 'reservation_reminder', due_date: formatDate(today), priority_score: 90 })
   }
-  if (diff === 0) {
+  if (diff === 0 && !input.visitCompleted) {
     tasks.push({ ...base, task_type: 'reservation_reminder', due_date: formatDate(today), priority_score: 95 })
   }
 
@@ -61,7 +70,7 @@ export function generateContactTasks(input: TaskInput): TaskToCreate[] {
   }
 
   if (input.lastVisitDate) {
-    const lastVisit = toDateOnly(new Date(input.lastVisitDate))
+    const lastVisit = parseDateOnly(input.lastVisitDate)
     if (diffDays(today, lastVisit) >= 60) {
       tasks.push({ ...base, task_type: 'dormant', due_date: formatDate(today), priority_score: 50 })
     }

@@ -4,9 +4,14 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
 const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
 
 function parseJson<T>(text: string): T {
-  const match = text.match(/\{[\s\S]*\}/)
-  if (!match) throw new Error('Gemini 응답에서 JSON을 찾을 수 없습니다')
-  return JSON.parse(match[0]) as T
+  const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+  const match = cleaned.match(/\{[\s\S]*?\}(?=\s*$)/) || cleaned.match(/\{[\s\S]*\}/)
+  if (!match) throw new Error(`Gemini 응답에서 JSON을 찾을 수 없습니다. Raw: ${text.slice(0, 200)}`)
+  try {
+    return JSON.parse(match[0]) as T
+  } catch (e) {
+    throw new Error(`Gemini JSON 파싱 실패: ${(e as Error).message}. Raw: ${match[0].slice(0, 200)}`)
+  }
 }
 
 export interface OcrResult {
@@ -50,7 +55,7 @@ export interface MessageInput {
   shopType: string
   ownerTone: string
   signature: string
-  bannedWords: string[]
+  bannedWords: string[] | null
   customerName: string
   lastVisitDate: string
   appointmentDate?: string
@@ -85,7 +90,7 @@ export async function generateMessage(input: MessageInput): Promise<MessageResul
 1. 광고처럼 쓰지 않는다. 고객을 압박하지 않는다.
 2. 문장은 짧고 자연스럽게 쓴다.
 3. 할인/이벤트/쿠폰 포함 시 is_marketing_risk를 true로 표시한다.
-4. 피해야 할 표현: ${input.bannedWords.join(', ')} 및 질병, 치료, 보장, 100%, 무조건
+4. 피해야 할 표현: ${(input.bannedWords ?? []).join(', ')} 및 질병, 치료, 보장, 100%, 무조건
 5. 말투: ${input.ownerTone}
 6. 톤 요청: ${input.tone || '기본'}
 
@@ -105,7 +110,7 @@ export interface ReviewReplyInput {
   shopType: string
   ownerTone: string
   signature: string
-  bannedWords: string[]
+  bannedWords: string[] | null
   reviewText: string
   rating?: number
 }
@@ -125,7 +130,7 @@ export async function generateReviewReply(input: ReviewReplyInput): Promise<Revi
 조건:
 1. 고객 리뷰 내용을 구체적으로 반영한다.
 2. 긍정 리뷰: 감사와 재방문 기대. 부정 리뷰: 사과+개선 의지 (반박 금지).
-3. 과장/보장/의료 표현 금지. 피해야 할 표현: ${input.bannedWords.join(', ')}
+3. 과장/보장/의료 표현 금지. 피해야 할 표현: ${(input.bannedWords ?? []).join(', ')}
 4. 말투: ${input.ownerTone}
 
 [매장] 업종:${input.shopType} 매장명:${input.shopName} 서명:${input.signature}
