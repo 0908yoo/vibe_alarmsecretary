@@ -21,7 +21,7 @@ export function ImageUploader({ onUpload, loading }: ImageUploaderProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <input ref={inputRef} type="file" accept="image/*" capture="environment"
+      <input ref={inputRef} type="file" accept="image/*"
         className="hidden" onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} />
 
       {preview ? (

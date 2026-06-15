@@ -1,5 +1,5 @@
 'use client'
-import { Suspense, useState } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
@@ -10,22 +10,38 @@ function ConfirmForm() {
   const router = useRouter()
   const params = useSearchParams()
   const captureId = params.get('captureId')
-  const rawItems = params.get('items')
-  const items = rawItems ? JSON.parse(decodeURIComponent(rawItems)) : []
-  const item = items[0] || {}
-  const confidence = item.confidence || {}
 
   const [form, setForm] = useState({
-    customer_name: item.customer_name || '',
-    phone: item.phone || '',
-    appointment_date: item.appointment_date || '',
-    appointment_time: item.appointment_time || '',
-    service_name: item.service_name || '',
-    memo: item.memo || '',
+    customer_name: '',
+    phone: '',
+    appointment_date: '',
+    appointment_time: '',
+    service_name: '',
+    memo: '',
     visit_completed: false,
   })
+  const [confidence, setConfidence] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const stored = sessionStorage.getItem('ocrItems')
+    if (stored) {
+      const parsed = JSON.parse(stored) as Array<Record<string, unknown>>
+      sessionStorage.removeItem('ocrItems')
+      const item = parsed[0] || {}
+      setForm({
+        customer_name: (item.customer_name as string) || '',
+        phone: (item.phone as string) || '',
+        appointment_date: (item.appointment_date as string) || '',
+        appointment_time: (item.appointment_time as string) || '',
+        service_name: (item.service_name as string) || '',
+        memo: (item.memo as string) || '',
+        visit_completed: false,
+      })
+      setConfidence((item.confidence as Record<string, number>) || {})
+    }
+  }, [])
 
   const isLowConf = (field: string) => (confidence[field] ?? 1) < 0.7
 

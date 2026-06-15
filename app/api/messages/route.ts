@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     }).select().single()
 
     return NextResponse.json({ ...result, message_id: msg?.id })
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: 'AI 문구 생성에 실패했습니다' }, { status: 500 })
   }
 }

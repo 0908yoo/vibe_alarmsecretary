@@ -32,7 +32,8 @@ export default function UploadPage() {
 
       if (!res.ok) { setError(data.error || '업로드 실패'); return }
 
-      router.push(`/upload/confirm?captureId=${data.capture_id}&items=${encodeURIComponent(JSON.stringify(data.items))}`)
+      sessionStorage.setItem('ocrItems', JSON.stringify(data.items))
+      router.push(`/upload/confirm?captureId=${data.capture_id}`)
     } catch {
       setError('업로드 중 오류가 발생했습니다')
     } finally {

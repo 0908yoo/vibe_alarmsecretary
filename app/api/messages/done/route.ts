@@ -7,8 +7,10 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { message_id, task_id, send_method } = await request.json()
-
   if (!task_id) return NextResponse.json({ error: 'task_id가 필요합니다' }, { status: 400 })
+
+  const { data: shop } = await supabase.from('shops').select('id').eq('user_id', user.id).single()
+  if (!shop) return NextResponse.json({ error: '매장 없음' }, { status: 400 })
 
   if (message_id) {
     await supabase.from('send_logs').insert({
@@ -18,9 +20,16 @@ export async function POST(request: NextRequest) {
     })
   }
 
-  await supabase.from('contact_tasks')
+  const { data: updated } = await supabase
+    .from('contact_tasks')
     .update({ status: 'done', completed_at: new Date().toISOString() })
     .eq('id', task_id)
+    .eq('shop_id', shop.id)
+    .select('id')
+
+  if (!updated || updated.length === 0) {
+    return NextResponse.json({ error: '태스크를 찾을 수 없습니다' }, { status: 404 })
+  }
 
   return NextResponse.json({ ok: true })
 }

@@ -31,11 +31,20 @@ export function MessageCard({ messageId, messageText, isMarketingRisk, riskNotic
   }
 
   async function handleDone() {
-    await fetch('/api/messages/done', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message_id: messageId, task_id: taskId, send_method: 'copy' }),
-    })
+    try {
+      const res = await fetch('/api/messages/done', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message_id: messageId, task_id: taskId, send_method: 'copy' }),
+      })
+      if (!res.ok) {
+        console.error('발송 완료 처리 실패')
+        return
+      }
+    } catch {
+      console.error('네트워크 오류')
+      return
+    }
     setDone(true)
     onDone()
   }
