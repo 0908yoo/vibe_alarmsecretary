@@ -26,7 +26,7 @@ export default function LoginPage() {
   async function handleGoogle() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${location.origin}/` },
+      options: { redirectTo: `${window.location.origin}/` },
     })
   }
 
