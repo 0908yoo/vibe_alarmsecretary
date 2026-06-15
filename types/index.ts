@@ -10,11 +10,11 @@ export interface Shop {
   user_id: string
   name: string
   shop_type: ShopType
-  owner_name: string
-  default_tone: string
+  owner_name: string | null
+  default_tone: string | null
   default_revisit_days: number
-  signature: string
-  banned_words: string[]
+  signature: string | null
+  banned_words: string[] | null
   created_at: string
 }
 
@@ -110,6 +110,8 @@ export interface ExtractionItem {
 export interface Review {
   id: string
   shop_id: string
+  customer_id: string | null
+  source: string | null
   review_text: string
   rating: number | null
   sentiment: Sentiment | null
@@ -121,7 +123,7 @@ export interface ReviewReply {
   id: string
   review_id: string
   reply_text: string
-  status: 'draft' | 'copied'
+  status: 'draft' | 'copied' | 'posted'
   created_at: string
 }
 
