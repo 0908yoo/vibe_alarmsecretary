@@ -11,7 +11,7 @@ create table shops (
   default_tone text not null default '친절하고 자연스럽게',
   default_revisit_days integer not null default 28,
   signature text,
-  banned_words text[] default '{}',
+  banned_words text[] default ARRAY[]::text[],
   created_at timestamptz default now()
 );
 
@@ -31,8 +31,8 @@ create table capture_uploads (
 create table extraction_items (
   id uuid primary key default uuid_generate_v4(),
   capture_upload_id uuid references capture_uploads not null,
-  extracted_json jsonb default '{}',
-  confidence_json jsonb default '{}',
+  extracted_json jsonb default '{}'::jsonb,
+  confidence_json jsonb default '{}'::jsonb,
   needs_review boolean default true,
   confirmed boolean default false,
   created_at timestamptz default now()
@@ -44,7 +44,7 @@ create table customers (
   shop_id uuid references shops not null,
   name text not null,
   phone_masked text,
-  tags text[] default '{}',
+  tags text[] default ARRAY[]::text[],
   consent_status text default 'unknown',
   memo text,
   created_at timestamptz default now(),
@@ -190,14 +190,13 @@ create policy "review_replies_owner" on review_replies
     )
   );
 
--- Supabase Storage: captures 버킷 정책
--- 아래 SQL은 Supabase 대시보드 > Storage > captures 버킷 생성 후 SQL Editor에서 실행
+-- Supabase Storage: captures 버킷
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'captures',
   'captures',
   false,
-  5242880,  -- 5MB
+  5242880,
   array['image/jpeg','image/png','image/webp','image/heic','image/heif']
 )
 on conflict (id) do nothing;
