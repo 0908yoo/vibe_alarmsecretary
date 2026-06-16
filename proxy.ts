@@ -19,8 +19,9 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/signup')
   const isPublicApiRoute = pathname === '/api/health'
+  const isAuthCallback = pathname === '/auth/callback'
 
-  if (isPublicApiRoute) {
+  if (isPublicApiRoute || isAuthCallback) {
     return supabaseResponse
   }
 

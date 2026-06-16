@@ -189,3 +189,39 @@ create policy "review_replies_owner" on review_replies
       select id from reviews where shop_id in (select get_user_shop_ids())
     )
   );
+
+-- Supabase Storage: captures 버킷 정책
+-- 아래 SQL은 Supabase 대시보드 > Storage > captures 버킷 생성 후 SQL Editor에서 실행
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'captures',
+  'captures',
+  false,
+  5242880,  -- 5MB
+  array['image/jpeg','image/png','image/webp','image/heic','image/heif']
+)
+on conflict (id) do nothing;
+
+create policy "captures_owner_insert" on storage.objects
+  for insert with check (
+    bucket_id = 'captures'
+    and (storage.foldername(name))[1] in (
+      select id::text from shops where user_id = auth.uid()
+    )
+  );
+
+create policy "captures_owner_select" on storage.objects
+  for select using (
+    bucket_id = 'captures'
+    and (storage.foldername(name))[1] in (
+      select id::text from shops where user_id = auth.uid()
+    )
+  );
+
+create policy "captures_owner_delete" on storage.objects
+  for delete using (
+    bucket_id = 'captures'
+    and (storage.foldername(name))[1] in (
+      select id::text from shops where user_id = auth.uid()
+    )
+  );
