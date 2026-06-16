@@ -14,8 +14,6 @@ const SHOP_TYPES = [
   { value: 'etc', label: '기타' },
 ]
 
-const supabase = createClient()
-
 export default function SettingsPage() {
   const [shop, setShop] = useState<Partial<Shop>>({
     name: '', shop_type: 'nail', owner_name: null,
@@ -29,6 +27,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     async function load() {
+      const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
       const { data } = await supabase.from('shops').select('*').eq('user_id', user.id).single()
@@ -42,6 +41,7 @@ export default function SettingsPage() {
     setLoading(true)
     setError('')
     try {
+      const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
@@ -61,7 +61,7 @@ export default function SettingsPage() {
       }
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
-    } catch (err) {
+    } catch {
       setError('저장에 실패했습니다. 다시 시도해주세요.')
     } finally {
       setLoading(false)

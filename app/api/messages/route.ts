@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       tone: tone ?? '기본',
     })
 
-    const { data: msg } = await supabase.from('generated_messages').insert({
+    const { data: msg, error: messageError } = await supabase.from('generated_messages').insert({
       contact_task_id: task_id,
       customer_id: task.customer_id,
       message_type: result.message_type,
@@ -49,6 +49,10 @@ export async function POST(request: NextRequest) {
       risk_notice: result.risk_notice || null,
       tone: result.tone,
     }).select().single()
+
+    if (messageError) {
+      return NextResponse.json({ error: '생성 문구 저장에 실패했습니다' }, { status: 500 })
+    }
 
     return NextResponse.json({ ...result, message_id: msg?.id })
   } catch {

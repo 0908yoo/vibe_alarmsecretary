@@ -1,14 +1,11 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import type { Customer, Appointment } from '@/types'
-
-const supabase = createClient()
 
 export default function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -17,22 +14,51 @@ export default function CustomerDetailPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([
-      supabase.from('customers').select('*').eq('id', id).single(),
-      supabase.from('appointments').select('*').eq('customer_id', id).order('appointment_at', { ascending: false }),
-    ]).then(([{ data: c }, { data: a }]) => {
-      setCustomer(c)
-      setAppointments(a ?? [])
-    }).finally(() => setLoading(false))
+    let cancelled = false
+
+    fetch(`/api/customers/${id}`)
+      .then(res => {
+        if (!res.ok) throw new Error(res.statusText)
+        return res.json()
+      })
+      .then(data => {
+        if (cancelled) return
+        setCustomer(data.customer)
+        setAppointments(data.appointments ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setCustomer(null)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [id])
 
   async function handleDelete() {
     if (!confirm(`${customer?.name}님을 삭제하시겠어요?`)) return
     setDeleting(true)
-    await supabase.from('customers').update({ deleted_at: new Date().toISOString() }).eq('id', id)
-    router.push('/customers')
+    setError('')
+
+    try {
+      const res = await fetch(`/api/customers/${id}`, { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error || '삭제에 실패했습니다')
+        return
+      }
+      router.push('/customers')
+    } catch {
+      setError('삭제 중 오류가 발생했습니다')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   if (loading) return <div className="p-8 text-center text-gray-400">불러오는 중...</div>
@@ -73,6 +99,8 @@ export default function CustomerDetailPage() {
             ))
           )}
         </div>
+
+        {error && <p className="text-sm text-red-500">{error}</p>}
 
         <Button variant="danger" fullWidth onClick={handleDelete} disabled={deleting}>
           {deleting ? '삭제 중...' : '고객 삭제'}

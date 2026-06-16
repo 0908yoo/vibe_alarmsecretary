@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       extraction_id: extractions?.[0]?.id,
       items: ocrResult.items,
     })
-  } catch (err) {
+  } catch {
     await supabase.from('capture_uploads').update({ status: 'failed' }).eq('id', capture.id)
     return NextResponse.json({ error: 'AI 분석에 실패했습니다. 수동으로 입력해주세요.', capture_id: capture.id }, { status: 500 })
   }

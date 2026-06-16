@@ -6,31 +6,46 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 
-function ConfirmForm() {
-  const router = useRouter()
-  const params = useSearchParams()
-  const captureId = params.get('captureId')
+interface ConfirmFormState {
+  customer_name: string
+  phone: string
+  appointment_date: string
+  appointment_time: string
+  service_name: string
+  memo: string
+  visit_completed: boolean
+}
 
-  const [form, setForm] = useState({
-    customer_name: '',
-    phone: '',
-    appointment_date: '',
-    appointment_time: '',
-    service_name: '',
-    memo: '',
-    visit_completed: false,
-  })
-  const [confidence, setConfidence] = useState<Record<string, number>>({})
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+const emptyForm: ConfirmFormState = {
+  customer_name: '',
+  phone: '',
+  appointment_date: '',
+  appointment_time: '',
+  service_name: '',
+  memo: '',
+  visit_completed: false,
+}
 
-  useEffect(() => {
-    const stored = sessionStorage.getItem('ocrItems')
-    if (stored) {
-      const parsed = JSON.parse(stored) as Array<Record<string, unknown>>
-      sessionStorage.removeItem('ocrItems')
-      const item = parsed[0] || {}
-      setForm({
+function readInitialOcr(): {
+  form: ConfirmFormState
+  confidence: Record<string, number>
+  clearStored: boolean
+} {
+  if (typeof window === 'undefined') {
+    return { form: emptyForm, confidence: {}, clearStored: false }
+  }
+
+  const stored = window.sessionStorage.getItem('ocrItems')
+  if (!stored) {
+    return { form: emptyForm, confidence: {}, clearStored: false }
+  }
+
+  try {
+    const parsed = JSON.parse(stored) as Array<Record<string, unknown>>
+    const item = parsed[0] || {}
+
+    return {
+      form: {
         customer_name: (item.customer_name as string) || '',
         phone: (item.phone as string) || '',
         appointment_date: (item.appointment_date as string) || '',
@@ -38,10 +53,31 @@ function ConfirmForm() {
         service_name: (item.service_name as string) || '',
         memo: (item.memo as string) || '',
         visit_completed: false,
-      })
-      setConfidence((item.confidence as Record<string, number>) || {})
+      },
+      confidence: (item.confidence as Record<string, number>) || {},
+      clearStored: true,
     }
-  }, [])
+  } catch {
+    return { form: emptyForm, confidence: {}, clearStored: true }
+  }
+}
+
+function ConfirmForm() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const captureId = params.get('captureId')
+
+  const [initialOcr] = useState(readInitialOcr)
+  const [form, setForm] = useState(initialOcr.form)
+  const [confidence] = useState<Record<string, number>>(initialOcr.confidence)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (initialOcr.clearStored) {
+      sessionStorage.removeItem('ocrItems')
+    }
+  }, [initialOcr.clearStored])
 
   const isLowConf = (field: string) => (confidence[field] ?? 1) < 0.7
 

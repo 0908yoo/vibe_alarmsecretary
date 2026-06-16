@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 
@@ -26,7 +27,14 @@ export function ImageUploader({ onUpload, loading }: ImageUploaderProps) {
 
       {preview ? (
         <div className="relative">
-          <img src={preview} alt="캡처 미리보기" className="w-full rounded-2xl object-contain max-h-64 border border-gray-200" />
+          <Image
+            src={preview}
+            alt="캡처 미리보기"
+            width={640}
+            height={360}
+            unoptimized
+            className="w-full rounded-2xl object-contain max-h-64 border border-gray-200"
+          />
           {loading && (
             <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-2xl">
               <p className="text-sm text-indigo-600 font-medium animate-pulse">AI가 읽는 중...</p>

@@ -15,6 +15,8 @@ interface MessageCardProps {
 export function MessageCard({ messageId, messageText, isMarketingRisk, riskNotice, taskId, onDone }: MessageCardProps) {
   const [copied, setCopied] = useState(false)
   const [done, setDone] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
   async function handleCopy() {
     await navigator.clipboard.writeText(messageText)
@@ -31,19 +33,25 @@ export function MessageCard({ messageId, messageText, isMarketingRisk, riskNotic
   }
 
   async function handleDone() {
+    setSubmitting(true)
+    setError('')
+
     try {
       const res = await fetch('/api/messages/done', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message_id: messageId, task_id: taskId, send_method: 'copy' }),
       })
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        console.error('발송 완료 처리 실패')
+        setError(data.error || '발송 완료 처리에 실패했습니다')
         return
       }
     } catch {
-      console.error('네트워크 오류')
+      setError('네트워크 오류가 발생했습니다')
       return
+    } finally {
+      setSubmitting(false)
     }
     setDone(true)
     onDone()
@@ -69,12 +77,13 @@ export function MessageCard({ messageId, messageText, isMarketingRisk, riskNotic
       </div>
 
       {!done ? (
-        <Button onClick={handleDone} variant="ghost" fullWidth>
-          ✓ 발송 완료
+        <Button onClick={handleDone} variant="ghost" fullWidth disabled={submitting}>
+          {submitting ? '처리 중...' : '✓ 발송 완료'}
         </Button>
       ) : (
         <p className="text-center text-sm text-green-600 font-medium">✓ 완료 처리되었습니다</p>
       )}
+      {error && <p className="text-center text-xs text-red-500">{error}</p>}
     </div>
   )
 }

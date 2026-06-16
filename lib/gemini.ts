@@ -1,7 +1,14 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
+function getModel() {
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey || apiKey === 'your_gemini_api_key') {
+    throw new Error('GEMINI_API_KEY is not configured')
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey)
+  return genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
+}
 
 function parseJson<T>(text: string): T {
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
@@ -43,7 +50,7 @@ export async function extractFromImage(imageBase64: string, mimeType: string): P
 반드시 아래 JSON 형식으로만 응답한다:
 {"items":[{"customer_name":"","phone":"","appointment_date":"","appointment_time":"","service_name":"","memo":"","source_type":"naver_reservation","confidence":{"customer_name":0.9,"appointment_date":0.9,"appointment_time":0.9,"service_name":0.9},"needs_review":false}]}`
 
-  const result = await model.generateContent([
+  const result = await getModel().generateContent([
     prompt,
     { inlineData: { mimeType, data: imageBase64 } },
   ])
@@ -101,7 +108,7 @@ export async function generateMessage(input: MessageInput): Promise<MessageResul
 반드시 아래 JSON으로만 응답:
 {"message_type":"","message_text":"","tone":"","is_marketing_risk":false,"risk_notice":"","short_version":"","formal_version":""}`
 
-  const result = await model.generateContent(prompt)
+  const result = await getModel().generateContent(prompt)
   return parseJson<MessageResult>(result.response.text())
 }
 
@@ -139,6 +146,6 @@ export async function generateReviewReply(input: ReviewReplyInput): Promise<Revi
 반드시 아래 JSON으로만 응답:
 {"sentiment":"positive","risk_level":"low","reply_text":"","alternative_reply":"","internal_note":"","recommended_next_action":""}`
 
-  const result = await model.generateContent(prompt)
+  const result = await getModel().generateContent(prompt)
   return parseJson<ReviewReplyResult>(result.response.text())
 }

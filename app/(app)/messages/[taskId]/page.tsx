@@ -33,13 +33,26 @@ export default function MessagePage() {
   const [generateError, setGenerateError] = useState('')
 
   useEffect(() => {
-    fetch('/api/contact-tasks/today')
-      .then(r => r.json())
-      .then(data => {
-        const found = data.tasks?.find((t: ContactTask) => t.id === taskId)
-        if (found) setTask(found)
+    let cancelled = false
+
+    fetch(`/api/contact-tasks/${taskId}`)
+      .then(r => {
+        if (!r.ok) throw new Error(r.statusText)
+        return r.json()
       })
-      .finally(() => setTaskLoading(false))
+      .then(data => {
+        if (!cancelled) setTask(data.task ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setTask(null)
+      })
+      .finally(() => {
+        if (!cancelled) setTaskLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [taskId])
 
   async function handleGenerate() {
