@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/Header'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { Icon } from '@/components/ui/Icons'
 import type { Sentiment, RiskLevel } from '@/types'
 
 interface ReviewResult {
@@ -63,32 +64,39 @@ export default function ReviewsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f4f8f6]">
       <Header title="리뷰 답글 생성" />
-      <div className="px-4 py-6 flex flex-col gap-5">
+      <div className="flex flex-col gap-5 px-4 py-6">
+        <section>
+          <p className="text-xs font-bold text-teal-800">리뷰 리스크 대응</p>
+          <h2 className="mt-1 text-2xl font-extrabold leading-tight text-slate-950">고객 리뷰에 바로 답할 문구를 만듭니다</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">긍정 리뷰는 재방문 기대를, 부정 리뷰는 사과와 개선 의지를 중심으로 정리합니다.</p>
+        </section>
+
         <form onSubmit={handleGenerate} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">별점</label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-700">별점</label>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map(n => (
                 <button key={n} type="button" onClick={() => setRating(rating === n ? null : n)}
-                  className={`w-10 h-10 rounded-xl border text-sm font-medium transition ${rating === n ? 'bg-yellow-400 text-white border-yellow-400' : 'bg-white text-gray-400 border-gray-200'}`}>
+                  className={`h-10 w-10 rounded-lg border text-sm font-bold transition ${rating === n ? 'border-amber-400 bg-amber-400 text-white' : 'border-slate-200 bg-white text-slate-500'}`}>
                   {n}★
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-gray-700">리뷰 내용 *</label>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-slate-700">리뷰 내용 *</label>
             <textarea value={reviewText} onChange={e => setReviewText(e.target.value)} required rows={4}
               placeholder="고객이 남긴 리뷰를 붙여넣어 주세요"
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none" />
+              className="w-full resize-none rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-200" />
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">{error}</p>}
 
           <Button type="submit" disabled={loading || !reviewText.trim()} fullWidth size="lg">
+            <Icon name="spark" className="h-5 w-5" />
             {loading ? 'AI 답글 작성 중...' : '답글 초안 만들기'}
           </Button>
         </form>
@@ -101,31 +109,39 @@ export default function ReviewsPage() {
             </div>
 
             {result.risk_level === 'high' && (
-              <Card className="bg-red-50 border border-red-200">
-                <p className="text-xs text-red-600 font-medium">주의 부정 리뷰 주의</p>
+              <Card className="border-red-200 bg-red-50">
+                <p className="text-xs font-bold text-red-700">부정 리뷰 대응 주의</p>
                 {result.internal_note && (
-                  <p className="text-xs text-red-500 mt-1">{result.internal_note}</p>
+                  <p className="mt-1 text-xs leading-5 text-red-600">{result.internal_note}</p>
                 )}
               </Card>
             )}
 
             <Card>
-              <p className="text-xs text-gray-400 mb-2">추천 답글</p>
-              <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">{result.reply_text}</p>
+              <p className="mb-2 text-xs font-bold text-slate-500">추천 답글</p>
+              <p className="whitespace-pre-wrap text-sm leading-7 text-slate-800">{result.reply_text}</p>
             </Card>
 
             <Button onClick={() => handleCopy(result.reply_text)} variant={copied ? 'secondary' : 'primary'} fullWidth>
+              <Icon name={copied ? 'check' : 'copy'} className="h-4 w-4" />
               {copied ? '복사됨' : '답글 복사'}
             </Button>
 
             {result.alternative_reply && (
               <Card className="border-dashed">
-                <p className="text-xs text-gray-400 mb-2">대안 답글</p>
-                <p className="text-sm text-gray-700 leading-relaxed">{result.alternative_reply}</p>
+                <p className="mb-2 text-xs font-bold text-slate-500">대안 답글</p>
+                <p className="text-sm leading-7 text-slate-700">{result.alternative_reply}</p>
                 <Button onClick={() => handleCopy(result.alternative_reply)} variant="ghost" className="mt-2 w-full">
                   복사
                 </Button>
               </Card>
+            )}
+
+            {result.recommended_next_action && (
+              <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <p className="text-xs font-bold text-slate-500">다음 행동</p>
+                <p className="mt-1 text-sm leading-6 text-slate-700">{result.recommended_next_action}</p>
+              </div>
             )}
 
             <Button variant="ghost" fullWidth onClick={() => { setResult(null); setReviewText(''); setRating(null) }}>

@@ -61,38 +61,38 @@ export default function CustomerDetailPage() {
     }
   }
 
-  if (loading) return <div className="p-8 text-center text-gray-400">불러오는 중...</div>
+  if (loading) return <div className="p-8 text-center text-sm font-semibold text-slate-400">불러오는 중...</div>
   if (!customer) return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f4f8f6]">
       <Header title="고객 카드" back />
-      <div className="p-8 text-center text-gray-400">고객을 찾을 수 없습니다</div>
+      <div className="p-8 text-center text-sm font-semibold text-slate-400">고객을 찾을 수 없습니다</div>
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f4f8f6]">
       <Header title="고객 카드" back />
-      <div className="px-4 py-6 flex flex-col gap-4">
+      <div className="flex flex-col gap-4 px-4 py-6">
         <Card>
-          <h2 className="text-lg font-bold text-gray-800">{customer.name}</h2>
-          <p className="text-sm text-gray-500">{customer.phone_masked || '연락처 없음'}</p>
+          <h2 className="text-xl font-extrabold text-slate-950">{customer.name}</h2>
+          <p className="text-sm font-medium text-slate-500">{customer.phone_masked || '연락처 없음'}</p>
           <div className="flex gap-1 mt-2">
-            {customer.tags?.map(t => <Badge key={t} label={t} />)}
+            {customer.tags?.map(t => <Badge key={t} label={t} color="teal" />)}
           </div>
           {customer.memo && (
-            <p className="mt-2 text-sm text-gray-600 bg-gray-50 rounded-lg p-2">{customer.memo}</p>
+            <p className="mt-3 rounded-lg bg-[#f4f8f6] p-3 text-sm leading-6 text-slate-600">{customer.memo}</p>
           )}
         </Card>
 
         <div>
-          <h3 className="text-sm font-semibold text-gray-600 mb-2">방문 기록</h3>
+          <h3 className="mb-2 text-sm font-extrabold text-slate-800">방문 기록</h3>
           {appointments.length === 0 ? (
-            <p className="text-sm text-gray-400">방문 기록이 없습니다</p>
+            <p className="text-sm font-medium text-slate-400">방문 기록이 없습니다</p>
           ) : (
             appointments.map(a => (
               <Card key={a.id} className="mb-2">
-                <p className="text-sm font-medium text-gray-800">{a.service_name}</p>
-                <p className="text-xs text-gray-400">
+                <p className="text-sm font-bold text-slate-900">{a.service_name}</p>
+                <p className="text-xs font-medium text-slate-500">
                   {a.appointment_at?.split('T')[0]}{a.visit_completed ? ' · 방문완료' : ''}
                 </p>
               </Card>
@@ -100,7 +100,7 @@ export default function CustomerDetailPage() {
           )}
         </div>
 
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">{error}</p>}
 
         <Button variant="danger" fullWidth onClick={handleDelete} disabled={deleting}>
           {deleting ? '삭제 중...' : '고객 삭제'}

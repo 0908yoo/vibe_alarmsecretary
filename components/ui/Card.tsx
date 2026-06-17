@@ -7,7 +7,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export function Card({ padding = 'md', className = '', children, ...props }: CardProps) {
   const paddings = { sm: 'p-3', md: 'p-4', lg: 'p-6' }
   return (
-    <div className={`bg-white rounded-2xl shadow-sm border border-gray-100 ${paddings[padding]} ${className}`} {...props}>
+    <div className={`rounded-lg border border-slate-200 bg-white shadow-sm ${paddings[padding]} ${className}`} {...props}>
       {children}
     </div>
   )

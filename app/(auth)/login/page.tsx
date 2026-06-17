@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { AuthPreview } from '@/components/marketing/AuthPreview'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
@@ -32,33 +33,37 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-gray-50">
-      <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-bold text-indigo-600 text-center mb-1">오늘연락 AI</h1>
-        <p className="text-sm text-gray-500 text-center mb-8">원장님 알림비서</p>
+    <div className="min-h-screen bg-[#e8f0ed] px-5 py-8">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-md flex-col justify-center">
+        <div className="mb-6 text-center">
+          <h1 className="text-lg font-extrabold text-teal-800">오늘연락 AI</h1>
+          <p className="text-xs font-semibold text-slate-500">원장님 알림비서</p>
+        </div>
+
+        <AuthPreview />
 
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <Input label="이메일" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="email@example.com" />
           <Input label="비밀번호" type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="비밀번호" />
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600">{error}</p>}
           <Button type="submit" disabled={loading} fullWidth>
             {loading ? '로그인 중...' : '로그인'}
           </Button>
         </form>
 
         <div className="flex items-center gap-3 my-4">
-          <div className="flex-1 h-px bg-gray-200" />
-          <span className="text-xs text-gray-400">또는</span>
-          <div className="flex-1 h-px bg-gray-200" />
+          <div className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-medium text-slate-400">또는</span>
+          <div className="h-px flex-1 bg-slate-200" />
         </div>
 
-        <Button variant="secondary" fullWidth onClick={handleGoogle}>
+        <Button variant="outline" fullWidth onClick={handleGoogle}>
           Google로 계속하기
         </Button>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="mt-6 text-center text-sm text-slate-600">
           계정이 없으신가요?{' '}
-          <Link href="/signup" className="text-indigo-600 font-medium">회원가입</Link>
+          <Link href="/signup" className="font-bold text-teal-800">회원가입</Link>
         </p>
       </div>
     </div>
